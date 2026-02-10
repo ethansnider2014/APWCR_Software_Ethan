@@ -2,13 +2,36 @@
   DriveController.h
 
   Purpose:
-  Declares the drive controller for the differential drive base. This controller converts high-level
-  drive commands from Python into low-level motor PWM outputs.
-
-  Responsibilities:
-  - Accept drive commands from Python (v,w or wheel targets)
-  - Compute left and right wheel targets using robot geometry
-  - Run speed PID loops using encoder feedback
-  - Apply limits, ramps, and watchdog safety rules
-  - Command the two drive DCMotor instances
+  Differential drive: velocity setpoints (ticks/sec) -> velocity PID -> DCMotor.
+  Uses two EncoderQuad (for speed) and two PID (velocity loop).
 */
+
+#ifndef DRIVECONTROLLER_H
+#define DRIVECONTROLLER_H
+
+#include "DCMotor.h"
+#include "EncoderQuad.h"
+#include "PID.h"
+
+class DriveController {
+public:
+  DriveController(DCMotor& motorLeft, DCMotor& motorRight,
+                  EncoderQuad& encLeft, EncoderQuad& encRight,
+                  PID& pidLeft, PID& pidRight)
+    : motorL_(motorLeft), motorR_(motorRight),
+      encL_(encLeft), encR_(encRight),
+      pidL_(pidLeft), pidR_(pidRight),
+      vlSet_(0), vrSet_(0) {}
+
+  void setVelocity(int32_t vlTicksPerSec, int32_t vrTicksPerSec);
+  void update(float dt);  // Run velocity PID and command motors
+  void stop();
+
+private:
+  DCMotor& motorL_, & motorR_;
+  EncoderQuad& encL_, & encR_;
+  PID& pidL_, & pidR_;
+  int32_t vlSet_, vrSet_;
+};
+
+#endif

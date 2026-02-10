@@ -2,26 +2,31 @@
   Ultrasonic.h
 
   Purpose:
-  Declares a non-blocking interface for the HC-SR04 ultrasonic distance sensor used on the
-  Autonomous Pet Waste Collection Robot (APWCR).
-
-  Sensor overview:
-  The HC-SR04 measures distance by emitting an ultrasonic pulse on the TRIG pin and timing
-  the duration of the echo pulse received on the ECHO pin. Distance is computed from the
-  echo pulse width.
-
-  Responsibilities:
-  - Trigger ultrasonic measurements at a controlled rate (typically 10–20 Hz)
-  - Measure echo pulse duration without blocking the main control loop
-  - Convert echo time to distance in centimeters
-  - Detect timeouts or invalid measurements and flag them as invalid
-
-  Design notes:
-  - This class must be non-blocking to avoid disrupting motor control and PID timing.
-  - The class does not make safety or stop decisions. It only reports distance and validity.
-  - Obstacle stopping logic should be handled by higher-level controllers (e.g. DriveController).
-
-  Outputs:
-  - distance_cm: most recent measured distance in centimeters
-  - valid: true if the measurement is valid, false if timed out or invalid
+  Non-blocking HC-SR04 interface. update() runs a state machine; getDistanceMm() and isValid() report result.
 */
+
+#ifndef ULTRASONIC_H
+#define ULTRASONIC_H
+
+#include <Arduino.h>
+
+class Ultrasonic {
+public:
+  Ultrasonic() : trigPin_(0), echoPin_(0), state_(0), startUs_(0), waitStartUs_(0), distanceMm_(0), valid_(false) {}
+
+  void begin(uint8_t trigPin, uint8_t echoPin);
+  void update();  // Call frequently; non-blocking state machine
+
+  uint16_t getDistanceMm() const { return distanceMm_; }
+  bool isValid() const { return valid_; }
+
+private:
+  uint8_t trigPin_, echoPin_;
+  uint8_t state_;
+  uint32_t startUs_;
+  uint32_t waitStartUs_;  // for timeout while waiting for echo
+  uint16_t distanceMm_;
+  bool valid_;
+};
+
+#endif
